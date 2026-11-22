@@ -14,7 +14,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - S-A03-04 (LOW, telemetry-otel).
 
 ### Fixed
-- M-api-async-11: `W3CTraceContextPropagator::inject()` and `OtelSpanContext::toTraceparent()` share one serialiser that matches OTel's `TraceContextPropagator` byte for byte (reserved trace-flag bits are now cleared, as the W3C spec requires), pinned by a test against fixed trace and span ids.
+- M-api-async-11: `W3CTraceContextPropagator::inject()` and `OtelSpanContext::toTraceparent()` share one serialiser that matches OTel's `TraceContextPropagator` byte for byte (reserved trace-flag bits are now cleared, as the W3C spec requires), pinned by a test against fixed trace and span ids. Two further wire changes: a foreign span context that claims to be valid but carries malformed ids now writes no header, and an invalid or over-limit foreign `tracestate` is dropped whole (OTel logs a warning).
 
 ### Changed
 - CI: TruffleHog v3.100.0 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.

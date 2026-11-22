@@ -14,9 +14,11 @@ use Waffle\Commons\Contracts\Telemetry\TextMapPropagatorInterface;
 use Waffle\Commons\TelemetryOtel\Trace\OtelSpanContext;
 
 /**
- * W3C Trace Context propagator. Both directions go through OTel's audited
- * TraceContextPropagator: `inject()` rebuilds an OTel span context from the Waffle
- * one (ids, flags, `tracestate`) and serialises it; `extract()` parses and validates.
+ * W3C Trace Context propagator. `extract()` goes through OTel's audited
+ * TraceContextPropagator, which parses and validates. `inject()` rebuilds an OTel
+ * span context from the Waffle one (OTel validates the ids, flags and `tracestate`)
+ * and writes it through {@see TraceContextHeaders}, the one serialiser, whose output
+ * is pinned byte for byte to OTel's propagator by the wire-format test.
  */
 final readonly class W3CTraceContextPropagator implements TextMapPropagatorInterface
 {
