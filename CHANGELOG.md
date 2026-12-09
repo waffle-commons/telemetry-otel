@@ -5,6 +5,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 Released in lockstep with the Waffle Commons umbrella tag.
 
+## [Unreleased]
+
+### Security
+- S-B1-02 (MEDIUM, queue).
+- S-B1-07 (LOW, queue).
+- S-B1-08 (LOW, queue).
+- S-A03-04 (LOW, telemetry-otel).
+- Dependencies: `symfony/http-client` `^8.1.12`, the first release without the published advisories (CVE-2026-133750, CVE-2026-133757, CVE-2026-133758, CVE-2026-134792), so a project can no longer resolve an affected version.
+
+### Fixed
+- `OtelSpan::end()` does nothing when called again: it no longer detaches its scope a second time, which OTel's debug scope reports as an error (D-158).
+- M-api-async-11: `W3CTraceContextPropagator::inject()` and `OtelSpanContext::toTraceparent()` share one serialiser that matches OTel's `TraceContextPropagator` byte for byte (reserved trace-flag bits are now cleared, as the W3C spec requires), pinned by a test against fixed trace and span ids. Two further wire changes: a foreign span context that claims to be valid but carries malformed ids now writes no header, and an invalid or over-limit foreign `tracestate` is dropped whole (OTel logs a warning).
+
+### Changed
+- `OtelTracer` implements `ResettableInterface`: `reset()` detaches the scopes still attached in OTel's process-wide context storage, so a span a request left active never parents the next request's spans (D-157). Register the tracer where the kernel resets services between requests.
+- CI: TruffleHog v3.100.1 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.
+- Development dependencies: PHPUnit 12.5.45, psalm 6.21.4, igor-php `^0.11.0` and mago `^1.61`. `phpunit.xml` drops `cacheResult`, the PHPUnit 12.5 default.
+- `igor.json`: `Psr\` is back among the safe namespaces, which igor's own defaults include.
+
 ## [0.1.0-beta7] — 2026-11
 
 ### Changed
