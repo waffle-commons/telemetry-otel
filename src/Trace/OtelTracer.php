@@ -12,6 +12,7 @@ use OpenTelemetry\API\Trace\TracerInterface as OtelTracerInterface;
 use OpenTelemetry\API\Trace\TraceState;
 use OpenTelemetry\Context\Context;
 use OpenTelemetry\Context\ContextInterface;
+use Waffle\Commons\Contracts\Service\ResettableInterface;
 use Waffle\Commons\Contracts\Telemetry\Enum\SpanKind;
 use Waffle\Commons\Contracts\Telemetry\SpanContextInterface;
 use Waffle\Commons\Contracts\Telemetry\SpanInterface;
@@ -24,10 +25,11 @@ use Waffle\Commons\Contracts\Telemetry\TracerInterface;
  * one extracted from an inbound W3C `traceparent`), the new span continues that
  * remote trace; otherwise it parents off OTel's active context.
  *
- * Stateless: OTel owns the active-context stack, so this wrapper carries no
- * per-request state and is safe across resident-worker requests.
+ * Worker safety: the wrapper carries no state, but OTel keeps the active-context stack in its process-wide
+ * storage, so a span a request left active (an end() missed on an error path) would parent the next request's
+ * spans. {@see self::reset()} detaches every scope still attached (D-157).
  */
-final readonly class OtelTracer implements TracerInterface
+final readonly class OtelTracer implements TracerInterface, ResettableInterface
 {
     public function __construct(
         private OtelTracerInterface $tracer,
@@ -76,6 +78,19 @@ final readonly class OtelTracer implements TracerInterface
         );
 
         return Context::getRoot()->withContextValue(OtelSpanFacade::wrap($remote));
+    }
+
+    /**
+     * Detaches every scope still attached in OTel's context storage, innermost first, so the next request
+     * starts with no active span. A span whose scope is detached here is neither ended nor exported.
+     */
+    #[\Override]
+    public function reset(): void
+    {
+        $storage = Context::storage();
+        for ($scope = $storage->scope(); $scope !== null; $scope = $storage->scope()) {
+            $scope->detach();
+        }
     }
 
     #[\Override]
