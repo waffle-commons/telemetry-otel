@@ -13,6 +13,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - S-B1-08 (LOW, queue).
 - S-A03-04 (LOW, telemetry-otel).
 - Dependencies: `symfony/http-client` `~8.1.15 || ^8.2.2`, the first releases without the published advisories (CVE-2026-133750, CVE-2026-133757, CVE-2026-133758, CVE-2026-134792, and the ten of December 2026: CVE-2026-149624, -149625, -149626, -149634, -149651, -149652, -151737, -151740, -151741 and -151745), so a project can no longer resolve an affected version. 8.2.0 and 8.2.1 are affected too, which the constraint excludes.
+- Second audit, S-A03-01 (MEDIUM, skeleton).
 
 ### Fixed
 - `OtelSpan::end()` does nothing when called again: it no longer detaches its scope a second time, which OTel's debug scope reports as an error (D-158).
@@ -22,6 +23,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - `OtelTracer` implements `ResettableInterface`: `reset()` detaches the scopes still attached in OTel's process-wide context storage, so a span a request left active never parents the next request's spans (D-157). Register the tracer where the kernel resets services between requests.
 - CI: TruffleHog v3.100.1 (pinned with its `version:` input), igor-php 0.11.0 (pinned for every step of the igor job), Composer 2.11.2 and the Codecov CLI v11.3.2, each a fixed release.
 - Development dependencies: PHPUnit 12.5.45, psalm 6.21.4, igor-php `^0.11.0` and mago `^1.61`. `phpunit.xml` drops `cacheResult`, the PHPUnit 12.5 default.
+- `composer igor` runs `scripts/igor-pinned.sh`: igor-php 0.11.0, the release pinned there, kept in `vendor/` after its first download.
 - `igor.json`: `Psr\` is back among the safe namespaces, which igor's own defaults include.
 
 ## [0.1.0-beta7] — 2026-11
