@@ -12,7 +12,7 @@ Released in lockstep with the Waffle Commons umbrella tag.
 - S-B1-07 (LOW, queue).
 - S-B1-08 (LOW, queue).
 - S-A03-04 (LOW, telemetry-otel).
-- Dependencies: `symfony/http-client` `^8.1.12`, the first release without the published advisories (CVE-2026-133750, CVE-2026-133757, CVE-2026-133758, CVE-2026-134792), so a project can no longer resolve an affected version.
+- Dependencies: `symfony/http-client` `~8.1.15 || ^8.2.2`, the first releases without the published advisories (CVE-2026-133750, CVE-2026-133757, CVE-2026-133758, CVE-2026-134792, and the ten of December 2026: CVE-2026-149624, -149625, -149626, -149634, -149651, -149652, -151737, -151740, -151741 and -151745), so a project can no longer resolve an affected version. 8.2.0 and 8.2.1 are affected too, which the constraint excludes.
 
 ### Fixed
 - `OtelSpan::end()` does nothing when called again: it no longer detaches its scope a second time, which OTel's debug scope reports as an error (D-158).
