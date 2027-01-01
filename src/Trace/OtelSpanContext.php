@@ -6,8 +6,7 @@ namespace Waffle\Commons\TelemetryOtel\Trace;
 
 use OpenTelemetry\API\Trace\SpanContextInterface as OtelSpanContextInterface;
 use Waffle\Commons\Contracts\Telemetry\SpanContextInterface;
-
-use function sprintf;
+use Waffle\Commons\TelemetryOtel\Propagation\TraceContextHeaders;
 
 /**
  * Adapts an OpenTelemetry span context to the Waffle {@see SpanContextInterface}.
@@ -53,11 +52,6 @@ final readonly class OtelSpanContext implements SpanContextInterface
     #[\Override]
     public function toTraceparent(): string
     {
-        return sprintf(
-            '00-%s-%s-%02x',
-            $this->context->getTraceId(),
-            $this->context->getSpanId(),
-            $this->context->getTraceFlags(),
-        );
+        return TraceContextHeaders::traceparent($this->context);
     }
 }

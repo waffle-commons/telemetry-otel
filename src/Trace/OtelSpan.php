@@ -15,13 +15,19 @@ use Waffle\Commons\Contracts\Telemetry\SpanInterface;
 
 /**
  * Adapts an OpenTelemetry span (plus its active scope) to the Waffle
- * {@see SpanInterface}. {@see self::end()} detaches the scope, then ends the span.
+ * {@see SpanInterface}. {@see self::end()} detaches the scope, then ends the span; further calls do nothing
+ * (D-158), since OTel reports a second detach of the same scope.
  */
-final readonly class OtelSpan implements SpanInterface
+final class OtelSpan implements SpanInterface
 {
+    #[WorkerSafe(
+        reason: 'per-span wrapper built by OtelTracer::startSpan for one operation; it records that its own span has ended',
+    )]
+    private bool $ended = false;
+
     public function __construct(
-        private OtelSpanInterface $span,
-        private ScopeInterface $scope,
+        private readonly OtelSpanInterface $span,
+        private readonly ScopeInterface $scope,
     ) {}
 
     #[\Override]
@@ -63,6 +69,11 @@ final readonly class OtelSpan implements SpanInterface
     #[\Override]
     public function end(): void
     {
+        if ($this->ended) {
+            return;
+        }
+
+        $this->ended = true;
         $this->scope->detach();
         $this->span->end();
     }

@@ -6,15 +6,19 @@ namespace Waffle\Commons\TelemetryOtel\Propagation;
 
 use OpenTelemetry\API\Trace\Propagation\TraceContextPropagator;
 use OpenTelemetry\API\Trace\Span as OtelSpanFacade;
+use OpenTelemetry\API\Trace\SpanContext;
+use OpenTelemetry\API\Trace\TraceState;
 use OpenTelemetry\Context\Propagation\ArrayAccessGetterSetter;
 use Waffle\Commons\Contracts\Telemetry\SpanContextInterface;
 use Waffle\Commons\Contracts\Telemetry\TextMapPropagatorInterface;
 use Waffle\Commons\TelemetryOtel\Trace\OtelSpanContext;
 
 /**
- * W3C Trace Context propagator. `inject()` serialises the Waffle context via its
- * own `traceparent`; `extract()` delegates to OTel's audited TraceContextPropagator
- * for robust parsing and validation.
+ * W3C Trace Context propagator. `extract()` goes through OTel's audited
+ * TraceContextPropagator, which parses and validates. `inject()` rebuilds an OTel
+ * span context from the Waffle one (OTel validates the ids, flags and `tracestate`)
+ * and writes it through {@see TraceContextHeaders}, the one serialiser, whose output
+ * is pinned byte for byte to OTel's propagator by the wire-format test.
  */
 final readonly class W3CTraceContextPropagator implements TextMapPropagatorInterface
 {
@@ -29,10 +33,16 @@ final readonly class W3CTraceContextPropagator implements TextMapPropagatorInter
             return;
         }
 
-        $carrier['traceparent'] = $context->toTraceparent();
         $state = $context->traceState();
-        if ($state !== '') {
-            $carrier['tracestate'] = $state;
+        $otelContext = SpanContext::create(
+            $context->traceId(),
+            $context->spanId(),
+            $context->traceFlags(),
+            $state === '' ? null : new TraceState($state),
+        );
+
+        foreach (TraceContextHeaders::of($otelContext) as $field => $value) {
+            $carrier[$field] = $value;
         }
     }
 

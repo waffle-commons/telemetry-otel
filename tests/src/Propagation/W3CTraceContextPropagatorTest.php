@@ -10,6 +10,7 @@ use OpenTelemetry\SDK\Trace\TracerProvider;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Waffle\Commons\Contracts\Telemetry\Enum\SpanKind;
 use Waffle\Commons\Contracts\Telemetry\NullSpanContext;
+use Waffle\Commons\TelemetryOtel\Propagation\TraceContextHeaders;
 use Waffle\Commons\TelemetryOtel\Propagation\W3CTraceContextPropagator;
 use Waffle\Commons\TelemetryOtel\Trace\OtelSpanContext;
 use Waffle\Commons\TelemetryOtel\Trace\OtelTracer;
@@ -17,6 +18,7 @@ use WaffleTests\Commons\TelemetryOtel\AbstractTestCase;
 
 #[CoversClass(W3CTraceContextPropagator::class)]
 #[CoversClass(OtelSpanContext::class)]
+#[CoversClass(TraceContextHeaders::class)]
 final class W3CTraceContextPropagatorTest extends AbstractTestCase
 {
     public function testInjectWritesTraceparentFromAValidContext(): void

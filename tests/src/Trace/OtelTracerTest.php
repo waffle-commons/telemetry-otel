@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace WaffleTests\Commons\TelemetryOtel\Trace;
 
+use OpenTelemetry\API\Trace\Span as OtelSpanFacade;
 use OpenTelemetry\API\Trace\SpanKind as OtelSpanKind;
 use OpenTelemetry\API\Trace\StatusCode;
+use OpenTelemetry\Context\Context;
+use OpenTelemetry\Context\ScopeInterface;
 use OpenTelemetry\SDK\Trace\SpanExporter\InMemoryExporter;
 use OpenTelemetry\SDK\Trace\SpanProcessor\SimpleSpanProcessor;
 use OpenTelemetry\SDK\Trace\TracerProvider;
@@ -111,6 +114,48 @@ final class OtelTracerTest extends AbstractTestCase
      * `traceparent`) must CONTINUE that trace — proving the downstream half of distributed
      * tracing. Exercises both `tracestate` branches of the remote-parent rebuild.
      */
+    public function testASecondEndDoesNothing(): void
+    {
+        // D-158: further calls of end() do nothing; OTel's debug scope reports a second detach as an error.
+        $scope = new class implements ScopeInterface {
+            public int $detached = 0;
+
+            #[\Override]
+            public function detach(): int
+            {
+                $this->detached++;
+
+                return 0;
+            }
+        };
+        $span = new OtelSpan(OtelSpanFacade::getInvalid(), $scope);
+
+        $span->end();
+        $span->end();
+
+        static::assertSame(1, $scope->detached);
+    }
+
+    public function testResetDetachesTheScopesARequestLeftAttached(): void
+    {
+        // D-157: two spans whose end() was missed stay attached in OTel's process-wide storage.
+        $sdk = new TracerProvider(new SimpleSpanProcessor($this->exporter))->getTracer('leak');
+        $outer = $sdk->spanBuilder('leaked')->startSpan();
+        Context::storage()->attach($outer->storeInContext(Context::getCurrent()));
+        $inner = $sdk->spanBuilder('leaked-child')->startSpan();
+        Context::storage()->attach($inner->storeInContext(Context::getCurrent()));
+        static::assertSame($inner->getContext()->getSpanId(), $this->tracer->currentContext()?->spanId());
+
+        $this->tracer->reset();
+
+        static::assertNull(Context::storage()->scope());
+        static::assertNull($this->tracer->currentContext());
+        $this->tracer->startSpan('next-request')->end();
+        $exported = $this->exporter->getSpans();
+        static::assertCount(1, $exported);
+        static::assertFalse($exported[0]->getParentContext()->isValid());
+    }
+
     public function testStartSpanContinuesAnExplicitRemoteParent(): void
     {
         $propagator = new W3CTraceContextPropagator();
